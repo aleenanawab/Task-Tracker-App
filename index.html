@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animated Task Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Task add animation */
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(-10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating background circles */
+    .floating-circle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.2;
+      animation: float 20s linear infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) translateX(0); }
+      50% { transform: translateY(-100px) translateX(50px); }
+      100% { transform: translateY(0) translateX(0); }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-gray-800 to-black min-h-screen flex items-center justify-center relative overflow-hidden font-sans">
+
+  <!-- Floating Background Circles -->
+  <div class="floating-circle w-48 h-48 bg-indigo-500 left-10 top-20"></div>
+  <div class="floating-circle w-32 h-32 bg-purple-600 left-64 top-40"></div>
+  <div class="floating-circle w-56 h-56 bg-pink-500 left-96 top-10"></div>
+
+  <!-- Main Container -->
+  <div class="relative w-full max-w-2xl p-8 rounded-3xl 
+              bg-white/10 backdrop-blur-lg 
+              border border-white/20 
+              shadow-2xl shadow-black/50 z-10">
+
+    <!-- Header with App Name -->
+    <div class="flex justify-between items-center mb-8">
+      <h1 class="text-3xl font-bold text-white tracking-wide animate-pulse">
+        Task Tracker 🚀
+      </h1>
+      <button id="darkToggle"
+        class="bg-gradient-to-r from-indigo-500 to-purple-600 
+               hover:scale-105 transition transform duration-300 
+               text-white px-4 py-2 rounded-xl shadow-lg">
+        Toggle Theme
+      </button>
+    </div>
+
+    <!-- Input Section -->
+    <div class="flex gap-3 mb-6">
+      <input
+        id="taskInput"
+        type="text"
+        placeholder="Enter your task..."
+        class="flex-1 px-4 py-3 rounded-xl 
+               bg-gray-800 text-white 
+               border border-gray-700
+               focus:ring-2 focus:ring-indigo-500 
+               focus:outline-none transition"
+      />
+      <button
+        id="addTask"
+        class="bg-indigo-600 hover:bg-indigo-700 
+               p-3 rounded-xl 
+               text-white font-medium
+               shadow-lg shadow-indigo-500/30
+               hover:shadow-indigo-500/50
+               transition duration-300 flex items-center justify-center">
+        <!-- Plus Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Search -->
+    <input
+      id="searchTask"
+      type="text"
+      placeholder="Search task..."
+      class="w-full mb-6 px-4 py-3 rounded-xl 
+             bg-gray-800 text-white 
+             border border-gray-700
+             focus:ring-2 focus:ring-purple-500 
+             focus:outline-none transition"
+    />
+
+    <!-- Filter Buttons -->
+    <div class="flex gap-3 mb-6">
+      <button class="filter-btn bg-gray-700 hover:bg-gray-600 
+                     px-4 py-2 rounded-xl text-white transition transform hover:-translate-y-1 hover:scale-105">
+        All
+      </button>
+      <button class="filter-btn bg-green-600 hover:bg-green-700 
+                     px-4 py-2 rounded-xl text-white transition transform hover:-translate-y-1 hover:scale-105">
+        Completed
+      </button>
+      <button class="filter-btn bg-yellow-500 hover:bg-yellow-600 
+                     px-4 py-2 rounded-xl text-white transition transform hover:-translate-y-1 hover:scale-105">
+        Pending
+      </button>
+    </div>
+
+    <!-- Task List -->
+    <ul id="taskList" class="space-y-4"></ul>
+
+    <!-- Counter -->
+    <p id="taskCount" class="text-sm text-gray-400 mt-6 text-center tracking-wide"></p>
+
+  </div>
+
+  <script>
+    // DOM Elements
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTask');
+    const taskList = document.getElementById('taskList');
+    const taskCount = document.getElementById('taskCount');
+
+    let tasks = [];
+
+    function updateCount() {
+      taskCount.textContent = `Total Tasks: ${tasks.length}`;
+    }
+
+    function createTaskElement(taskText) {
+      const li = document.createElement('li');
+      li.className = "flex justify-between items-center bg-gray-800/50 text-white px-4 py-3 rounded-xl shadow hover:scale-105 transition transform fade-in";
+
+      const span = document.createElement('span');
+      span.textContent = taskText;
+      li.appendChild(span);
+
+      // Done button
+      const doneBtn = document.createElement('button');
+      doneBtn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-400 hover:text-green-300 transition transform hover:scale-125" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+        </svg>`;
+      doneBtn.addEventListener('click', () => {
+        li.classList.toggle('line-through');
+        li.classList.toggle('opacity-50');
+      });
+
+      // Delete button
+      const deleteBtn = document.createElement('button');
+      deleteBtn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-500 hover:text-red-400 transition transform hover:scale-125" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>`;
+      deleteBtn.addEventListener('click', () => {
+        taskList.removeChild(li);
+        tasks = tasks.filter(t => t !== taskText);
+        updateCount();
+      });
+
+      const btnContainer = document.createElement('div');
+      btnContainer.className = "flex gap-3";
+      btnContainer.appendChild(doneBtn);
+      btnContainer.appendChild(deleteBtn);
+
+      li.appendChild(btnContainer);
+
+      return li;
+    }
+
+    addTaskBtn.addEventListener('click', () => {
+      const task = taskInput.value.trim();
+      if (!task) return;
+      tasks.push(task);
+      taskList.appendChild(createTaskElement(task));
+      taskInput.value = '';
+      updateCount();
+    });
+
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTaskBtn.click();
+    });
+
+    updateCount();
+  </script>
+
+</body>
+</html>
